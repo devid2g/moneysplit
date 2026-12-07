@@ -1,0 +1,24 @@
+# Gradle / IDE
+.gradle/
+build/
+*/build/
+.kotlin/
+.cxx/
+*.iml
+.idea/
+local.properties
+
+# Firma release: mai nel repo
+keystore.properties
+*.keystore
+*.jks
+# Eccezione: chiave debug pubblica (password "android"), condivisa tra CI e PC per aggiornare gli APK debug
+!app/debug.keystore
+
+# Backup e dati utente
+*.msbak
+*.msync
+*.zip
+
+# Generati dal tool icona (si rigenerano)
+tools/icon/out/

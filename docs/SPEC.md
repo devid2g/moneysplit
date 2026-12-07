@@ -1,4 +1,4 @@
-# Moneysplit — Specifica v1.0 (bozza da approvare)
+# Moneysplit — Specifica v1.0 (approvata)
 
 App Android per dividere le spese di cene, gite ed eventi anche di più giorni tra amici.
 Derivata da BilancioFamiglia `2.2.6-local` (`native-android/`), di cui riusa infrastruttura
@@ -18,7 +18,12 @@ e filosofia **local-first**: nessun server dati, tutto resta sui telefoni dei pa
 | 6 | Chi non ha Android | **B1** modulo web servito dal telefono (Wi-Fi/hotspot) **+ link via WhatsApp** (pagina statica GitHub Pages), entrambi in 1.0 |
 | 7 | Valute | Multi-valuta convertita subito nella valuta base dell'evento (default €); cambio BCE scaricato quando c'è rete, modificabile a mano |
 | 8 | Ruoli | Tutti alla pari, nessun amministratore |
-| 9 | Identità | Nome **Moneysplit**, `applicationId = com.moneysplit.app`, stile grafico come BilancioFamiglia (tema chiaro) |
+| 9 | Identità | Nome **Moneysplit**, `applicationId = com.moneysplit.app`, stile grafico come BilancioFamiglia (tema chiaro), icona definitiva da `tools/icon/` |
+| 10 | Repo | `devid2g/moneysplit` pubblico; pagina web su GitHub Pages dallo stesso repo |
+| 11 | Valuta base | Scelta alla creazione dell'evento, poi non modificabile |
+| 12 | Quando si sincronizza | Solo con app aperta, nessun servizio in background in 1.0 |
+| 13 | Nearby Connections | Rimandato alla **1.1** (l'hotspot copre il caso senza Wi-Fi) |
+| 14 | Struttura | Modulo `:core` Kotlin/JVM puro (logica + test) e modulo `:app` Android; build Android verificata da GitHub Actions |
 
 ---
 
@@ -156,8 +161,8 @@ payload = { v:1, id: eventId, k: secret, n: nome evento, b: valuta base,
 ### 6.3 Trasporti
 1. **LAN / hotspot**: annuncio NSD `_moneysplit._tcp` con i tag degli eventi; connessione TCP,
    scambio per ogni evento in comune. Funziona su Wi-Fi qualsiasi o hotspot di un partecipante.
-2. **Nearby Connections** (Play Services, strategia `P2P_CLUSTER`): Bluetooth/Wi-Fi diretto senza
-   alcuna rete. Stesso protocollo sopra un canale diverso.
+2. **Nearby Connections** — *versione 1.1* (Play Services, strategia `P2P_CLUSTER`): Bluetooth/Wi-Fi
+   diretto senza alcuna rete. Stesso protocollo sopra un canale diverso.
 3. **Link / file** (a distanza): "Condividi aggiornamento" → link `#s=<payload cifrato>` se piccolo
    (< ~8 KB), altrimenti file `.msync`, inviato via WhatsApp/altro. Chi lo apre lo importa.
 
@@ -214,7 +219,7 @@ Navigazione senza tab in basso (l'app ha un solo flusso):
 
 ## 9. Fuori scopo in 1.0
 
-Programma/menu/RSVP, divisione a percentuale/importo/giorni, categorie e grafici, export CSV,
+Nearby Connections (→ 1.1), programma/menu/RSVP, divisione a percentuale/importo/giorni, categorie e grafici, export CSV,
 server/cloud, app iOS nativa, revoca dell'accesso a un evento, sync in background, foto
 scontrino sincronizzate.
 
@@ -232,25 +237,18 @@ scontrino sincronizzate.
 
 ## 11. Scaletta di sviluppo
 
-1. ~~Specifica~~ (questo documento) → **approvazione**.
-2. Scheletro progetto: copia ripulita di `native-android/`, package `com.moneysplit.app`, rimozione
-   moduli non pertinenti, build debug + test verdi.
+1. ~~Specifica~~ (questo documento) — approvata.
+2. Scheletro progetto: moduli `:core` + `:app`, package `com.moneysplit.*`, riuso dei pezzi di
+   BilancioFamiglia (§2), icona, CI GitHub Actions, build debug + test verdi.
 3. Dominio + persistenza (modello §3, valute §4) con unit test.
 4. UI di base (§8) — app già usabile da un solo telefono.
 5. Invito QR/link + cifratura per evento (§5, §6.1).
 6. Sync LAN/hotspot + merge N dispositivi con test di convergenza (§6.2, §6.3.1).
 7. Modulo web: pagina comune `web/`, server locale (§7.1), GitHub Pages + link (§7.2, §6.3.3).
-8. Nearby Connections (§6.3.2).
-9. Backup, README/GUIDA, keystore dedicato, APK `1.0.0`.
+8. Backup, README/GUIDA, keystore dedicato, APK `1.0.0`.
 
 ---
 
-## 12. Punti ancora da confermare
+## 12. Versione 1.1 (pianificata)
 
-1. **GitHub Pages** richiede un repo **pubblico** (piano gratuito). Opzioni: (a) `moneysplit`
-   pubblico (non contiene segreti: keystore e properties restano esclusi) oppure (b) repo pubblico
-   separato `moneysplit-web` solo per la pagina, `moneysplit` privato.
-2. **Valuta base** modificabile solo alla creazione dell'evento: ok?
-3. **Sync solo con app aperta** (niente background) in 1.0: ok?
-4. **Nearby Connections** in 1.0 (passo 8) o rimandato a 1.1, visto che l'hotspot copre già
-   il caso "senza Wi-Fi"?
+- Nearby Connections (§6.3.2).
