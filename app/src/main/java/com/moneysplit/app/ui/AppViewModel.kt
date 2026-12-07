@@ -12,6 +12,7 @@ import com.moneysplit.app.data.SyncNotice
 import com.moneysplit.app.data.VaultRepository
 import com.moneysplit.core.ExpenseSource
 import com.moneysplit.core.LanLink
+import com.moneysplit.core.VaultBackup
 import com.moneysplit.core.WebExpenseLink
 import com.moneysplit.core.WebImport
 import com.moneysplit.core.WebImporter
@@ -277,6 +278,43 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun syncNow() = lan.syncAll(manual = true)
+
+    // ---------- Backup ----------
+
+    /** Scrive il backup cifrato di tutto il telefono nel file scelto dall'utente. */
+    fun exportBackup(uri: Uri, passphrase: String) {
+        val v = vault.value ?: return
+        viewModelScope.launch {
+            val error = withContext(Dispatchers.IO) {
+                runCatching {
+                    val bytes = VaultBackup.export(v, passphrase, now())
+                    getApplication<Application>().contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
+                        ?: error("file non scrivibile")
+                }.exceptionOrNull()
+            }
+            _messages.send(
+                if (error == null) "Backup salvato (${v.events.size} eventi). Conserva la password: senza non si può ripristinare."
+                else "Backup non riuscito: ${error.message}"
+            )
+        }
+    }
+
+    /** Unisce un backup ai dati presenti: nulla di ciò che c'è sul telefono va perso. */
+    fun restoreBackup(uri: Uri, passphrase: String) {
+        viewModelScope.launch {
+            try {
+                val bytes = withContext(Dispatchers.IO) {
+                    getApplication<Application>().contentResolver.openInputStream(uri)?.use { it.readNBytesCompat(MAX_IMPORT_BYTES + 1) }
+                } ?: throw DomainException("File non leggibile.")
+                if (bytes.size > MAX_IMPORT_BYTES) throw DomainException("File troppo grande.")
+                val backup = withContext(Dispatchers.Default) { VaultBackup.read(bytes, passphrase) }
+                val stats = repo.update { v -> VaultBackup.restore(v, backup.vault) }
+                _messages.send("Ripristino completato. ${stats.describe()}")
+            } catch (e: DomainException) {
+                _messages.send(e.message ?: "Ripristino non riuscito.")
+            }
+        }
+    }
 
     // ---------- Ospite senza app: modulo locale ----------
 

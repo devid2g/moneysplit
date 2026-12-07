@@ -35,6 +35,8 @@ e filosofia **local-first**: nessun server dati, tutto resta sui telefoni dei pa
 | 23 | Ospite web | Solo aggiunta di spese (anche "Non sono in elenco") e vista dei saldi |
 | 24 | Modulo locale | In 1.0, accesso valido finché la schermata è aperta (max 30 min) |
 | 25 | Offline | La pagina web funziona offline dopo la prima apertura |
+| 26 | Backup | Manuale, nessun backup automatico né promemoria; ripristino solo per unione |
+| 27 | Rilascio | Resta `1.0.0-beta` fino alla fine dei test; chiave di release e Release GitHub dopo |
 
 ---
 
@@ -253,7 +255,9 @@ Navigazione senza tab in basso (l'app ha un solo flusso):
    - Barra azioni: Sincronizza · Invita (QR/link) · Condividi riepilogo; menu: Fai inserire a un ospite, Modifica, Archivia.
 4. **Spesa (bottom sheet)** — importo, valuta + cambio, descrizione, data, pagato da, diviso tra
    (tutti selezionati di default), foto scontrino con OCR.
-5. **Impostazioni** — nome del telefono, backup/ripristino cifrato, aggiorna cambi, guida, info versione.
+5. **Impostazioni** — nome del telefono, aggiorna cambi, backup/ripristino cifrato (solo manuale,
+   ripristino per **unione** con la fusione della sync: nulla di presente va perso, gli eventi
+   mancanti tornano; restano id/nome del telefono e cambi), guida, info versione.
 
 ---
 
@@ -277,7 +281,7 @@ scontrino sincronizzate.
 
 ## 11. Scaletta di sviluppo
 
-1. ~~Specifica~~ (questo documento) — approvata. Passi 2–5 completati.
+1. ~~Specifica~~ (questo documento) — approvata. Passi 2–7 completati.
 2. Scheletro progetto: moduli `:core` + `:app`, package `com.moneysplit.*`, riuso dei pezzi di
    BilancioFamiglia (§2), icona, CI GitHub Actions, build debug + test verdi.
 3. Dominio + persistenza (modello §3, valute §4) con unit test.
@@ -287,7 +291,8 @@ scontrino sincronizzate.
    aggiornamento a distanza con link `#s=` / file `.msync` (§6.2, §6.3).
 7. Modulo web: pagina per ospiti (§7.2, link `#e=` e saldi da `#s=`), server locale (§7.1),
    vettori condivisi Kotlin ↔ JS.
-8. Backup, README/GUIDA, keystore dedicato, APK `1.0.0`.
+8. Backup, guida (app + `docs/GUIDA.md`), README, versione `1.0.0-beta`.
+9. Dopo i test: keystore di release, Release GitHub firmata, download dalla pagina web, APK `1.0.0`.
 
 ---
 

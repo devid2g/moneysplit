@@ -19,13 +19,14 @@ import com.moneysplit.app.ui.screens.EventDetailScreen
 import com.moneysplit.app.ui.screens.EventFormScreen
 import com.moneysplit.app.ui.screens.EventsScreen
 import com.moneysplit.app.ui.screens.GuestScreen
+import com.moneysplit.app.ui.screens.HelpScreen
 import com.moneysplit.app.ui.screens.InviteScreen
 import com.moneysplit.app.ui.screens.SyncScreen
 import com.moneysplit.app.ui.screens.WhoScreen
 import com.moneysplit.app.ui.screens.SettingsScreen
 
 /**
- * Navigazione a stati: "events", "new", "edit:<id>", "event:<id>", "invite:<id>", "sync:<id>", "guest:<id>", "who:<id>", "settings".
+ * Navigazione a stati: "events", "new", "edit:<id>", "event:<id>", "invite:<id>", "sync:<id>", "guest:<id>", "who:<id>", "settings", "help".
  * Salvata con rememberSaveable (sopravvive a rotazione e cambio configurazione).
  */
 @Composable
@@ -111,7 +112,10 @@ fun AppRoot(vm: AppViewModel) {
                 route = "event:$id"
             })
         }
-        route == "settings" -> SettingsScreen(vault = v, vm = vm, ratesStatus = ratesStatus, snackbar = snackbar, onBack = ::back)
+        route == "settings" -> SettingsScreen(
+            vault = v, vm = vm, ratesStatus = ratesStatus, snackbar = snackbar, onBack = ::back, onHelp = { go("help") }
+        )
+        route == "help" -> HelpScreen(onBack = ::back)
         else -> EventsScreen(
             vault = v, snackbar = snackbar,
             vm = vm,

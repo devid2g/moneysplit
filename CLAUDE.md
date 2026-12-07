@@ -7,11 +7,12 @@ Istruzioni di progetto per Claude Code. Rispondi in italiano.
 App Android per dividere le spese di cene, gite ed eventi (anche di più giorni) tra amici.
 **Local-first**: nessun server dati, tutto resta sui telefoni dei partecipanti.
 Derivata da BilancioFamiglia (`devid2g/bilancio-famiglia`, cartella `native-android/`).
-Versione attuale `1.0.0-dev` (`versionCode = 1`, applicationId `com.moneysplit.app`).
+Versione attuale `1.0.0-beta` (`versionCode = 1`, applicationId `com.moneysplit.app`).
 APK personale firmato, non su Play Store.
 
 Specifica approvata: `docs/SPEC.md` (decisioni, modello dati, sync, flussi QR/link, scaletta).
-Aggiornala quando cambiano funzionalità o decisioni.
+Manuale utente: `docs/GUIDA.md`, riassunto nell'app in `HelpScreen.kt` (aggiornarli insieme).
+Aggiornali quando cambiano funzionalità o decisioni.
 
 ## Struttura
 
