@@ -38,7 +38,7 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 .\gradlew.bat :core:test testDebugUnitTest assembleRelease --no-daemon
 ```
-Senza Android SDK (es. sessione cloud): `./gradlew -PcoreOnly :core:test` compila e testa solo `:core`;
+Senza Android SDK (es. sessione cloud): `./gradlew -p tools/core-only :core:test` compila e testa solo `:core`;
 la build Android la verifica la GitHub Action. Esegui i test prima di dichiarare un task concluso.
 La release fallisce se manca `keystore.properties` (niente fallback sulla firma debug).
 
