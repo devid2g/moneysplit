@@ -22,25 +22,9 @@ data class ExpenseInput(
 
 object Secrets {
     private val random = SecureRandom()
-    private const val BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
 
     /** Segreto di evento: 128 bit casuali in base32 (26 caratteri). */
-    fun newEventSecret(): String {
-        val bytes = ByteArray(16).also { random.nextBytes(it) }
-        val sb = StringBuilder()
-        var buffer = 0
-        var bits = 0
-        for (b in bytes) {
-            buffer = (buffer shl 8) or (b.toInt() and 0xFF)
-            bits += 8
-            while (bits >= 5) {
-                sb.append(BASE32[(buffer shr (bits - 5)) and 0x1F])
-                bits -= 5
-            }
-        }
-        if (bits > 0) sb.append(BASE32[(buffer shl (5 - bits)) and 0x1F])
-        return sb.toString()
-    }
+    fun newEventSecret(): String = Base32.encode(ByteArray(16).also { random.nextBytes(it) })
 }
 
 /**
@@ -129,6 +113,54 @@ class EventOps(
         if (participantId == null) return vault.copy(myParticipant = vault.myParticipant - eventId)
         requireParticipant(vault, eventId, participantId)
         return vault.copy(myParticipant = vault.myParticipant + (eventId to participantId))
+    }
+
+    // ---------- Invito ----------
+
+    /** Invito con l'istantanea attuale di evento e partecipanti. */
+    fun inviteFor(vault: EventVault, eventId: String): Invite {
+        val event = requireEvent(vault, eventId)
+        val key = vault.eventKeys.firstOrNull { it.eventId == eventId }
+            ?: throw DomainException("Chiave dell'evento mancante: impossibile invitare.")
+        return Invite(
+            id = event.id, k = key.secret, n = event.name, s = event.startDate, e = event.endDate,
+            b = event.baseCurrency, p = vault.participantsOf(eventId).map { InvitePerson(it.id, it.name, it.color) }
+        )
+    }
+
+    /**
+     * Entra in un evento da invito. Se l'evento c'è già sul telefono non cambia nulla.
+     * Evento e partecipanti dell'istantanea hanno versione 0 e orario vuoto: alla prima
+     * sincronizzazione vince sempre il record vero del telefono che ha invitato.
+     * Restituisce anche true se l'evento è stato appena aggiunto.
+     */
+    fun joinEvent(vault: EventVault, invite: Invite): Pair<EventVault, Boolean> {
+        if (!InviteLink.isValid(invite)) throw DomainException("Invito non valido.")
+        if (vault.event(invite.id) != null) {
+            // Già presente: si aggiunge la chiave solo se mancasse.
+            if (vault.eventKeys.any { it.eventId == invite.id }) return vault to false
+            return vault.copy(eventKeys = vault.eventKeys + EventKey(invite.id, invite.k)) to false
+        }
+        if (vault.tombstones.any { it.id == invite.id && it.kind == TombstoneKind.EVENT }) {
+            throw DomainException("Questo evento è stato eliminato.")
+        }
+        val event = Event(
+            id = invite.id, name = invite.n, startDate = invite.s, endDate = invite.e,
+            baseCurrency = invite.b, version = 0
+        )
+        val people = invite.p.map { Participant(id = it.id, eventId = invite.id, name = it.n, color = it.c, version = 0) }
+        return vault.copy(
+            events = vault.events + event,
+            participants = vault.participants.filterNot { it.eventId == invite.id } + people,
+            eventKeys = vault.eventKeys.filterNot { it.eventId == invite.id } + EventKey(invite.id, invite.k),
+            recentCurrencies = pushRecent(vault.recentCurrencies, invite.b)
+        ) to true
+    }
+
+    /** "Non sono in elenco": aggiunge il partecipante e lo imposta come "io" su questo telefono. */
+    fun addMe(vault: EventVault, eventId: String, name: String, now: String): Pair<EventVault, String> {
+        val (v, id) = addParticipant(vault, eventId, name, now)
+        return v.copy(myParticipant = v.myParticipant + (eventId to id)) to id
     }
 
     // ---------- Partecipanti ----------

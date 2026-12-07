@@ -1,0 +1,26 @@
+{
+  "invite": {
+    "id": "ev-1234",
+    "k": "GEZDGNBVGY3TQOJQGEZDGNBVGY",
+    "n": "Gita à Zermatt",
+    "s": "2026-12-05",
+    "e": "2026-12-07",
+    "b": "CHF",
+    "p": [
+      {
+        "id": "p1",
+        "n": "Anna",
+        "c": "#D97706"
+      },
+      {
+        "id": "p2",
+        "n": "Bruno Rossi",
+        "c": "#0F766E"
+      }
+    ],
+    "v": 1
+  },
+  "payload": "eyJpZCI6ImV2LTEyMzQiLCJrIjoiR0VaREdOQlZHWTNUUU9KUUdFWkRHTkJWR1kiLCJuIjoiR2l0YSDDoCBaZXJtYXR0IiwicyI6IjIwMjYtMTItMDUiLCJlIjoiMjAyNi0xMi0wNyIsImIiOiJDSEYiLCJwIjpbeyJpZCI6InAxIiwibiI6IkFubmEiLCJjIjoiI0Q5NzcwNiJ9LHsiaWQiOiJwMiIsIm4iOiJCcnVubyBSb3NzaSJ9XX0",
+  "url": "https://devid2g.github.io/moneysplit/#j=eyJpZCI6ImV2LTEyMzQiLCJrIjoiR0VaREdOQlZHWTNUUU9KUUdFWkRHTkJWR1kiLCJuIjoiR2l0YSDDoCBaZXJtYXR0IiwicyI6IjIwMjYtMTItMDUiLCJlIjoiMjAyNi0xMi0wNyIsImIiOiJDSEYiLCJwIjpbeyJpZCI6InAxIiwibiI6IkFubmEiLCJjIjoiI0Q5NzcwNiJ9LHsiaWQiOiJwMiIsIm4iOiJCcnVubyBSb3NzaSJ9XX0",
+  "appUrl": "moneysplit://join?j=eyJpZCI6ImV2LTEyMzQiLCJrIjoiR0VaREdOQlZHWTNUUU9KUUdFWkRHTkJWR1kiLCJuIjoiR2l0YSDDoCBaZXJtYXR0IiwicyI6IjIwMjYtMTItMDUiLCJlIjoiMjAyNi0xMi0wNyIsImIiOiJDSEYiLCJwIjpbeyJpZCI6InAxIiwibiI6IkFubmEiLCJjIjoiI0Q5NzcwNiJ9LHsiaWQiOiJwMiIsIm4iOiJCcnVubyBSb3NzaSJ9XX0"
+}
