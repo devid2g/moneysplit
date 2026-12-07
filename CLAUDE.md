@@ -47,7 +47,7 @@ La release fallisce se manca `keystore.properties` (niente fallback sulla firma 
 - **Niente backend**: dati in un file vault locale (scrittura atomica + `.bak`). Unica chiamata di
   rete esterna: cambi valuta BCE.
 - **Logica in `:core`**: tutto ciò che non richiede Android va in `:core`, con unit test.
-- **Importi**: sempre centesimi `Long`; cambi come `rateMicros: Long`; arrotondamento half-even.
+- **Importi**: sempre centesimi `Long`; cambi come `rateNanos: Long` (scala 1e9, precisione sufficiente anche per IDR/KRW); arrotondamento half-even.
 - **Determinismo**: divisioni, conguaglio e merge devono dare lo stesso risultato su ogni
   telefono (seed = id spesa, tie-break per id). Orari confrontati con `Timestamps`, mai come stringhe.
 - **Cifratura**: segreto per evento a 128 bit, chiavi `HKDF` per uso, payload `AES-256-GCM` versionati;

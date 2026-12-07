@@ -24,6 +24,9 @@ e filosofia **local-first**: nessun server dati, tutto resta sui telefoni dei pa
 | 12 | Quando si sincronizza | Solo con app aperta, nessun servizio in background in 1.0 |
 | 13 | Nearby Connections | Rimandato alla **1.1** (l'hotspot copre il caso senza Wi-Fi) |
 | 14 | Struttura | Modulo `:core` Kotlin/JVM puro (logica + test) e modulo `:app` Android; build Android verificata da GitHub Actions |
+| 15 | Spese fuori date | Accettate, con avviso (es. spesa del giorno prima per la cena) |
+| 16 | Scelta valuta | Tutte le valute BCE, con base e ultime usate in cima |
+| 17 | Partecipanti | Eliminabili solo se non compaiono in nessuna spesa, altrimenti solo rinominabili |
 
 ---
 
@@ -81,7 +84,7 @@ Expense(
   beneficiaries: List<String>,     // participantId tra cui dividere in parti uguali
   originalAmountCents: Long,
   originalCurrency: String,        // ISO 4217
-  rateMicros: Long,                // 1 unità originale = rateMicros/1e6 unità base (1_000_000 se stessa valuta)
+  rateNanos: Long,                 // 1 unità originale = rateNanos/1e9 unità base (1_000_000_000 se stessa valuta)
   amountCents: Long,               // importo in valuta base, calcolato e congelato all'inserimento
   source: APP | WEB_LOCAL | WEB_LINK,
   createdAt, updatedAt, updatedBy, version
