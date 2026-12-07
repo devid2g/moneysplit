@@ -39,7 +39,7 @@ relativo keystore, che non sono nel repo.
 ## Icona
 
 ```bash
-python3 tools/icon/make_icon.py A   # risorse vettoriali adattive
+python3 tools/icon/make_icon.py      # icona ufficiale AB: risorse vettoriali adattive
 node tools/icon/render_png.js       # PNG per Android 7.x (richiede Playwright)
 ```
 

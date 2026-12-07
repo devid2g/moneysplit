@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generatore dell'icona di Moneysplit.
 
-Uso:  python3 tools/icon/make_icon.py [A|B|C]   (dalla radice del repo)
+Uso:  python3 tools/icon/make_icon.py [AB|A|B|C]   (AB = icona ufficiale)   (dalla radice del repo)
 
 Scrive in app/src/main/res:
   - drawable/ic_launcher_{background,foreground,monochrome}.xml  (icona adattiva, Android 8+)
@@ -81,21 +81,71 @@ def design_c():
     return [(WHITE, arrow(25, 200, 300, 3.2)), (WHITE, arrow(25, 20, 120, 3.2)), (GOLD, ring(44, 60, 11)), (WHITE, ring(64, 48, 11))]
 
 
-DESIGNS = {"A": design_a, "B": design_b, "C": design_c}
+def design_ab():
+    """Porzioni sul conto (A+B): scontrino con il piatto diviso, la quota oro esce dallo scontrino."""
+    x0, x1, top, bot = 37.0, 71.0, 27.0, 77.0
+    n, w = 5, (x1 - x0) / 5
+
+    def receipt_outline():
+        d = f"M{f(x0)},{f(top)} L{f(x1)},{f(top)} L{f(x1)},{f(bot)} "
+        for i in range(n):
+            d += f"L{f(x1 - w * (i + 0.5))},{f(bot + 3)} L{f(x1 - w * (i + 1))},{f(bot)} "
+        return d + "Z"
+
+    def bar(y, xe):
+        return f"M{f(x0 + 6)},{f(y)} L{f(xe)},{f(y)} L{f(xe)},{f(y + 2.6)} L{f(x0 + 6)},{f(y + 2.6)} Z"
+
+    global C
+    saved, C = C, 47.0  # il piatto sta nella parte alta dello scontrino
+    cx = 54.0
+    def wedge_at(r, a0, a1, off):
+        dx, dy = pt(off, (a0 + a1) / 2, 0, 0)
+        ox, oy = cx + dx, C + dy
+        p1, p2 = pt(r, a0, ox, oy), pt(r, a1, ox, oy)
+        return f"M{f(ox)},{f(oy)} L{f(p1[0])},{f(p1[1])} A{f(r)},{f(r)} 0 0,1 {f(p2[0])},{f(p2[1])} Z"
+    pie = [wedge_at(13, -87, 27, 0.9), wedge_at(13, 33, 147, 0.9)]
+    gold = wedge_at(13, 153, 267, 6.5)
+    C = saved
+    bars = bar(66, x1 - 6) + " " + bar(71, x0 + 20)
+    paths = [(WHITE, receipt_outline()), (PRIMARY, " ".join(pie)), (MINT_DARK, bars), (GOLD, gold)]
+    mono = [("stroke", receipt_outline()), ("fill", " ".join(pie)), ("fill", bars), ("fill", gold)]
+    return {"paths": paths, "mono": mono}
 
 
-def vector_xml(paths, mono=False):
-    body = "\n".join(
+MINT_DARK = "#5EAAA3"
+DESIGNS = {"A": design_a, "B": design_b, "C": design_c, "AB": design_ab}
+
+
+def vector_xml(paths, mono=False, mono_items=None):
+    if mono and mono_items:
+        items = []
+        for kind, d in mono_items:
+            if kind == "stroke":
+                items.append(f'    <path\n        android:strokeColor="#FF000000"\n        android:strokeWidth="3"\n'
+                             f'        android:strokeLineJoin="round"\n        android:pathData="{d}" />')
+            else:
+                items.append(f'    <path\n        android:fillColor="#FF000000"\n        android:pathData="{d}" />')
+        body = "\n".join(items)
+    else:
+        body = "\n".join(
         f'    <path\n        android:fillColor="{"#FF000000" if mono else col}"\n        android:pathData="{d}" />'
         for col, d in paths
         if not (mono and col == MINT)  # dettagli decorativi esclusi dalla versione monocromatica
-    )
+        )
     return ('<?xml version="1.0" encoding="utf-8"?>\n'
             '<!-- Generato da tools/icon/make_icon.py: non modificare a mano. -->\n'
             '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
             '    android:width="108dp"\n    android:height="108dp"\n'
             '    android:viewportWidth="108"\n    android:viewportHeight="108">\n'
             f"{body}\n</vector>\n")
+
+
+def svg_mono(mono_items, size=512):
+    inner = '<rect width="108" height="108" fill="#E8EEF0"/>' + "".join(
+        f'<path fill="none" stroke="#2A2A2A" stroke-width="3" stroke-linejoin="round" d="{d}"/>' if k == "stroke"
+        else f'<path fill="#2A2A2A" d="{d}"/>' for k, d in mono_items)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="9 9 90 90">'
+            f'<defs><clipPath id="m"><circle cx="54" cy="54" r="45"/></clipPath></defs><g clip-path="url(#m)">{inner}</g></svg>')
 
 
 def svg(paths, bg=PRIMARY, mask=None, size=512, crop=True):
@@ -113,8 +163,9 @@ def svg(paths, bg=PRIMARY, mask=None, size=512, crop=True):
 
 
 def main():
-    key = (sys.argv[1] if len(sys.argv) > 1 else "A").upper()
-    paths = DESIGNS[key]()
+    key = (sys.argv[1] if len(sys.argv) > 1 else "AB").upper()
+    design = DESIGNS[key]()
+    paths, mono_items = (design["paths"], design["mono"]) if isinstance(design, dict) else (design, None)
     root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
     res = os.path.join(root, "app", "src", "main", "res")
     out = os.path.join(root, "tools", "icon", "out")
@@ -124,7 +175,7 @@ def main():
 
     w = lambda p, s: open(p, "w", encoding="utf-8").write(s)
     w(os.path.join(res, "drawable", "ic_launcher_foreground.xml"), vector_xml(paths))
-    w(os.path.join(res, "drawable", "ic_launcher_monochrome.xml"), vector_xml(paths, mono=True))
+    w(os.path.join(res, "drawable", "ic_launcher_monochrome.xml"), vector_xml(paths, mono=True, mono_items=mono_items))
     w(os.path.join(res, "drawable", "ic_launcher_background.xml"),
       '<?xml version="1.0" encoding="utf-8"?>\n<!-- Generato da tools/icon/make_icon.py -->\n'
       '<shape xmlns:android="http://schemas.android.com/apk/res/android">\n'
@@ -141,6 +192,8 @@ def main():
     w(os.path.join(out, "icon_square.svg"), svg(paths, mask="squircle"))
     w(os.path.join(out, "icon_round.svg"), svg(paths, mask="circle"))
     w(os.path.join(out, "icon_full.svg"), svg(paths, crop=False))
+    if mono_items:
+        w(os.path.join(out, "icon_mono.svg"), svg_mono(mono_items))
     print(f"Icona {key} generata.")
 
 
