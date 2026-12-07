@@ -30,6 +30,9 @@ jobs:
           (yes || true) | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
           "$SDKMANAGER" --list 2>/dev/null | grep -E "^ *(platforms;android-3[6-9]|build-tools;3[6-9])" | sort -u || true
 
+      - name: Test della pagina web
+        run: node --test web/test/invite.test.mjs
+
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Test e build debug

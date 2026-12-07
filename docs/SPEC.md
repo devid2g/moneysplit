@@ -132,12 +132,13 @@ Il **QR / link d'invito** è uno solo per tutti:
 ```
 https://devid2g.github.io/moneysplit/#j=<base64url(payload)>
 payload = { v:1, id: eventId, k: secret, n: nome evento, b: valuta base,
-            p: [ {id, name}… ] }      // istantanea dei partecipanti
+            p: [ {id, n, c}… ] }      // istantanea dei partecipanti (versione 0: perde sempre al primo merge)
 ```
 
 - Il frammento `#…` **non arriva mai al server** GitHub Pages.
-- **Android con app**: la pagina mostra "Apri in Moneysplit" (link `intent://…` con fallback alla
-  pagina); in alternativa scansione del QR dall'app. L'app crea l'evento vuoto con la chiave e
+- **Android con app**: la pagina mostra "Apri in Moneysplit" (link `intent://join?j=…` che apre
+  `moneysplit://join?j=…` nell'app); in alternativa scansione del QR dall'app ("Unisciti").
+  Nessuna verifica del dominio (App Links): richiederebbe un repo `devid2g.github.io`. L'app crea l'evento vuoto con la chiave e
   scarica i dati alla prima sync.
 - **iPhone / senza app**: la pagina diventa il modulo web (§7.2) e salva la chiave nel browser.
 - Chi ha il QR ha accesso all'evento (come un link di gruppo). Nessuna revoca in 1.0.

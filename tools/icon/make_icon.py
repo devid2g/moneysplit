@@ -194,6 +194,8 @@ def main():
     w(os.path.join(out, "icon_full.svg"), svg(paths, crop=False))
     if mono_items:
         w(os.path.join(out, "icon_mono.svg"), svg_mono(mono_items))
+    # Icona della pagina web (favicon e intestazione)
+    w(os.path.join(root, "web", "icon.svg"), svg(paths, mask="circle", size=96))
     print(f"Icona {key} generata.")
 
 

@@ -9,6 +9,7 @@ import com.moneysplit.core.DomainException
 import com.moneysplit.core.EventOps
 import com.moneysplit.core.EventVault
 import com.moneysplit.core.ExpenseInput
+import com.moneysplit.core.InviteLink
 import com.moneysplit.core.Timestamps
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +29,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _ratesStatus = MutableStateFlow(RatesStatus.IDLE)
     val ratesStatus: StateFlow<RatesStatus> = _ratesStatus.asStateFlow()
+
+    /** Richieste di navigazione dal ViewModel (es. dopo l'ingresso da invito): route di AppRoot. */
+    private val _navigation = Channel<String>(Channel.BUFFERED)
+    val navigation = _navigation.receiveAsFlow()
 
     /** Messaggi brevi per lo snackbar (errori di validazione, conferme). */
     private val _messages = Channel<String>(Channel.BUFFERED)
@@ -120,6 +125,30 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setMyParticipant(eventId: String, participantId: String?) =
         mutateVault { v, _ -> ops.setMyParticipant(v, eventId, participantId) }
+
+    // ---------- Invito ----------
+
+    /**
+     * Link o QR d'invito (scansione, link esterno, pulsante della pagina web).
+     * Entra nell'evento se serve, poi apre "Chi sei?" oppure direttamente l'evento.
+     */
+    fun handleLink(text: String) {
+        val invite = InviteLink.parse(text)
+        if (invite == null) {
+            say("Questo QR o link non è un invito di Moneysplit valido.")
+            return
+        }
+        mutate<Pair<Boolean, Boolean>>(onSuccess = { (added, hasMe) ->
+            if (added) say("Sei entrato in «${invite.n}».")
+            viewModelScope.launch { _navigation.send(if (hasMe) "event:${invite.id}" else "who:${invite.id}") }
+        }) { v, _ ->
+            val (next, added) = ops.joinEvent(v, invite)
+            next to (added to next.myParticipant.containsKey(invite.id))
+        }
+    }
+
+    fun addMe(eventId: String, name: String, onDone: () -> Unit) =
+        mutate<String>(onSuccess = { onDone() }) { v, now -> ops.addMe(v, eventId, name, now) }
 
     // ---------- Partecipanti ----------
 

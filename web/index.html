@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Moneysplit</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.svg" alt="">
+    <h1>Moneysplit</h1>
+  </header>
+
+  <!-- Nessun invito nel link -->
+  <section id="home">
+    <div class="card">
+      <p>Dividi le spese di cene, gite e weekend con gli amici. I dati restano sui vostri telefoni: nessun server.</p>
+    </div>
+  </section>
+
+  <!-- Invito valido -->
+  <section id="invite" class="hidden">
+    <div class="card">
+      <p class="muted">Sei invitato a</p>
+      <h2 id="ev-name"></h2>
+      <p class="muted" id="ev-dates"></p>
+      <ul class="people" id="ev-people"></ul>
+    </div>
+    <div id="android" class="hidden">
+      <a class="btn" id="open-app" href="#">Apri in Moneysplit</a>
+      <p class="muted" style="margin-top:10px">Non succede nulla? Installa prima l'app: chiedi l'APK a chi ti ha invitato.</p>
+    </div>
+    <div id="other" class="hidden">
+      <p class="note">Presto potrai inserire le tue spese direttamente da qui. Per ora chiedi a un partecipante con l'app di registrarle per te.</p>
+    </div>
+  </section>
+
+  <!-- Link rovinato -->
+  <section id="broken" class="hidden">
+    <p class="note">Il link d'invito non è valido o è incompleto. Chiedi di rimandartelo.</p>
+  </section>
+
+  <footer>Il contenuto dell'invito resta nel tuo browser: questa pagina non lo invia a nessuno.</footer>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -18,10 +18,12 @@ import androidx.compose.ui.Modifier
 import com.moneysplit.app.ui.screens.EventDetailScreen
 import com.moneysplit.app.ui.screens.EventFormScreen
 import com.moneysplit.app.ui.screens.EventsScreen
+import com.moneysplit.app.ui.screens.InviteScreen
+import com.moneysplit.app.ui.screens.WhoScreen
 import com.moneysplit.app.ui.screens.SettingsScreen
 
 /**
- * Navigazione a stati: "events", "new", "edit:<id>", "event:<id>", "settings".
+ * Navigazione a stati: "events", "new", "edit:<id>", "event:<id>", "invite:<id>", "who:<id>", "settings".
  * Salvata con rememberSaveable (sopravvive a rotazione e cambio configurazione).
  */
 @Composable
@@ -48,6 +50,13 @@ fun AppRoot(vm: AppViewModel) {
 
     LaunchedEffect(Unit) {
         vm.messages.collect { snackbar.showSnackbar(it) }
+    }
+    // Ingresso da invito: si riparte dall'elenco eventi, poi "Chi sei?" o l'evento.
+    LaunchedEffect(Unit) {
+        vm.navigation.collect { next ->
+            backStack = listOf("events")
+            route = next
+        }
     }
 
     BackHandler(enabled = route != "events") { back() }
@@ -77,13 +86,25 @@ fun AppRoot(vm: AppViewModel) {
                     vault = v, eventId = id, vm = vm, snackbar = snackbar,
                     onBack = ::back,
                     onEdit = { go("edit:$id") },
+                    onInvite = { go("invite:$id") },
                     onRemoved = { backStack = emptyList(); route = "events" }
                 )
             }
         }
+        route.startsWith("invite:") -> InviteScreen(
+            vault = v, eventId = route.removePrefix("invite:"), vm = vm, snackbar = snackbar, onBack = ::back
+        )
+        route.startsWith("who:") -> {
+            val id = route.removePrefix("who:")
+            WhoScreen(vault = v, eventId = id, vm = vm, snackbar = snackbar, onDone = {
+                backStack = listOf("events")
+                route = "event:$id"
+            })
+        }
         route == "settings" -> SettingsScreen(vault = v, vm = vm, ratesStatus = ratesStatus, snackbar = snackbar, onBack = ::back)
         else -> EventsScreen(
             vault = v, snackbar = snackbar,
+            vm = vm,
             onOpen = { go("event:$it") },
             onNew = { go("new") },
             onSettings = { go("settings") }

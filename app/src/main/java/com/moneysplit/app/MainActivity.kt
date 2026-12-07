@@ -1,5 +1,6 @@
 package com.moneysplit.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,5 +21,18 @@ class MainActivity : ComponentActivity() {
                 AppRoot(vm)
             }
         }
+        if (savedInstanceState == null) handleIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    /** Link d'invito: moneysplit://join?j=… (pagina web) o https://devid2g.github.io/moneysplit/#j=… */
+    private fun handleIntent(intent: Intent?) {
+        if (intent == null || intent.action != Intent.ACTION_VIEW) return
+        val data = intent.dataString ?: return
+        vm.handleLink(data)
     }
 }

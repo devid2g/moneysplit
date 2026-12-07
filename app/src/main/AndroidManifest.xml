@@ -27,6 +27,20 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Pulsante "Apri in Moneysplit" della pagina d'invito: moneysplit://join?j=… -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="moneysplit" android:host="join" />
+            </intent-filter>
+            <!-- Link d'invito diretto (non verificato: Android lo apre nell'app solo se l'utente lo abilita) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="devid2g.github.io" android:pathPrefix="/moneysplit" />
+            </intent-filter>
         </activity>
 
         <provider

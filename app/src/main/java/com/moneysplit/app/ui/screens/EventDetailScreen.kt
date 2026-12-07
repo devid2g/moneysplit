@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -95,6 +96,7 @@ fun EventDetailScreen(
     snackbar: SnackbarHostState,
     onBack: () -> Unit,
     onEdit: () -> Unit,
+    onInvite: () -> Unit,
     onRemoved: () -> Unit
 ) {
     val event = vault.event(eventId) ?: return
@@ -127,6 +129,7 @@ fun EventDetailScreen(
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Indietro") }
                 },
                 actions = {
+                    IconButton(onClick = onInvite) { Icon(Icons.Outlined.QrCode2, contentDescription = "Invita") }
                     IconButton(onClick = { share() }) { Icon(Icons.Outlined.Share, contentDescription = "Condividi riepilogo") }
                     Box {
                         IconButton(onClick = { menuOpen = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = "Altro") }

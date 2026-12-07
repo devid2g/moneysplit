@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Celebration
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -42,7 +43,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.moneysplit.app.ui.AppViewModel
 import com.moneysplit.app.ui.components.Panel
+import com.moneysplit.app.ui.components.rememberQrScanner
 import com.moneysplit.app.ui.components.SectionTitle
 import com.moneysplit.app.ui.components.balanceColor
 import com.moneysplit.app.ui.theme.BrandColors
@@ -66,11 +69,13 @@ fun eventDatesLabel(event: Event): String {
 fun EventsScreen(
     vault: EventVault,
     snackbar: SnackbarHostState,
+    vm: AppViewModel,
     onOpen: (String) -> Unit,
     onNew: () -> Unit,
     onSettings: () -> Unit
 ) {
     var showArchived by rememberSaveable { mutableStateOf(false) }
+    val scan = rememberQrScanner(onScanned = { vm.handleLink(it) }, onError = { vm.say(it) })
     // Prima i più recenti (data di inizio), a parità quelli creati per ultimi
     val sorted = vault.events.sortedWith(compareByDescending<Event> { it.startDate }.thenByDescending { it.createdAt })
     val active = sorted.filterNot { it.archived }
@@ -82,6 +87,10 @@ fun EventsScreen(
             TopAppBar(
                 title = { Text("Moneysplit", fontWeight = FontWeight.SemiBold) },
                 actions = {
+                    TextButton(onClick = scan) {
+                        Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Text(" Unisciti")
+                    }
                     IconButton(onClick = onSettings) { Icon(Icons.Outlined.Settings, contentDescription = "Impostazioni") }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = BrandColors.Bg)
