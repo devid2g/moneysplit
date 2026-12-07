@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Cambi valuta BCE e, dai passi successivi, sync in rete locale (Wi-Fi/hotspot). -->
+    <!-- Cambi valuta BCE e sincronizzazione in rete locale (Wi-Fi/hotspot). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Ricerca dei telefoni vicini (mDNS) su alcuni dispositivi -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
     <application
         android:allowBackup="false"
@@ -27,12 +29,27 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Pulsante "Apri in Moneysplit" della pagina d'invito: moneysplit://join?j=… -->
+            <!-- Pulsanti "Apri in Moneysplit" della pagina web (join, sync) e QR "Sincronizza con QR" (lan) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="moneysplit" android:host="join" />
+                <data android:host="sync" />
+                <data android:host="lan" />
+            </intent-filter>
+            <!-- File .msync (aggiornamento) aperto da WhatsApp, Gmail, File… -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <!-- "Condividi" di un file .msync verso Moneysplit -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/octet-stream" />
             </intent-filter>
             <!-- Link d'invito diretto (non verificato: Android lo apre nell'app solo se l'utente lo abilita) -->
             <intent-filter>

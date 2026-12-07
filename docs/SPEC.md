@@ -21,12 +21,15 @@ e filosofia **local-first**: nessun server dati, tutto resta sui telefoni dei pa
 | 9 | Identità | Nome **Moneysplit**, `applicationId = com.moneysplit.app`, stile grafico come BilancioFamiglia (tema chiaro), icona definitiva da `tools/icon/` |
 | 10 | Repo | `devid2g/moneysplit` pubblico; pagina web su GitHub Pages dallo stesso repo |
 | 11 | Valuta base | Scelta alla creazione dell'evento, poi non modificabile |
-| 12 | Quando si sincronizza | Solo con app aperta, nessun servizio in background in 1.0 |
+| 12 | Quando si sincronizza | Con app aperta (qualunque schermata), automatico per tutti gli eventi in comune; nessun servizio in background in 1.0 |
 | 13 | Nearby Connections | Rimandato alla **1.1** (l'hotspot copre il caso senza Wi-Fi) |
 | 14 | Struttura | Modulo `:core` Kotlin/JVM puro (logica + test) e modulo `:app` Android; build Android verificata da GitHub Actions |
 | 15 | Spese fuori date | Accettate, con avviso (es. spesa del giorno prima per la cena) |
 | 16 | Scelta valuta | Tutte le valute BCE, con base e ultime usate in cima |
 | 17 | Partecipanti | Eliminabili solo se non compaiono in nessuna spesa, altrimenti solo rinominabili |
+| 18 | Aggiornamento a distanza | Link `#s=` / file `.msync` nel passo 6, insieme alla sync LAN |
+| 19 | Fusione | Automatica, con avviso di cosa è cambiato; modifiche concorrenti alla stessa spesa: vince l'ultima |
+| 20 | Ripiego | "Sincronizza con QR" (IP e porta) se la ricerca automatica non trova i vicini |
 
 ---
 
@@ -154,24 +157,41 @@ payload = { v:1, id: eventId, k: secret, n: nome evento, b: valuta base,
   Un evento tipico (< 500 spese) sta sotto 100 KB: non servono delta in 1.0.
 - Tag pubblico dell'evento = `HMAC(chiave, "tag")` troncato: si annuncia senza rivelare id/nome.
 
-### 6.2 Merge (N dispositivi)
+### 6.2 Merge (N dispositivi) — `SyncMerge`
 - Per record: vince `version` più alta; a parità `updatedAt` più recente; a parità `updatedBy`
-  maggiore (ordine lessicografico) → **risultato identico su tutti i telefoni** indipendentemente
-  dall'ordine degli scambi.
-- Tombstone: un record cancellato non ricompare se `deletedAt` ≥ `updatedAt` del record.
-- Ogni scambio è bidirezionale: A manda a B, B fonde e risponde con il suo stato fuso.
-  Con N telefoni la convergenza arriva per passaparola (A↔B, poi B↔C, …).
+  maggiore (ordine lessicografico); a parità completa (es. due istantanee d'invito) il contenuto
+  → **risultato identico su tutti i telefoni** indipendentemente dall'ordine degli scambi
+  (fusione commutativa, associativa, idempotente: verificato con 5 telefoni e scambi casuali).
+- Tombstone: uno per (tipo, id), con `deletedAt` più recente. Un record con tombstone sparisce se
+  `deletedAt` ≥ `updatedAt`: una modifica fatta altrove *dopo* la cancellazione lo fa sopravvivere.
+- Partecipante cancellato ma usato da una spesa che è sopravvissuta (aggiunta altrove nel frattempo): resta.
+- "Io sono" (locale) decade se quel partecipante viene eliminato.
+- Modifiche concorrenti alla **stessa** spesa: vince l'ultima, l'altra si perde (accettato in 1.0).
+  Spese diverse non si perdono mai.
+- Eventi archiviati: si sincronizzano come gli altri.
 
 ### 6.3 Trasporti
-1. **LAN / hotspot**: annuncio NSD `_moneysplit._tcp` con i tag degli eventi; connessione TCP,
-   scambio per ogni evento in comune. Funziona su Wi-Fi qualsiasi o hotspot di un partecipante.
-2. **Nearby Connections** — *versione 1.1* (Play Services, strategia `P2P_CLUSTER`): Bluetooth/Wi-Fi
+1. **LAN / hotspot** (`SyncProtocol`, `SyncServer` in `:core`; `LanSync` nell'app):
+   - server TCP sulla porta 47321 (o una libera), annunciato con NSD `_moneysplit._tcp`
+     (attributi: id e nome del telefono); ricerca degli altri con NSD;
+   - scambio: Hello (id, nome, tag degli eventi) in entrambe le direzioni → il client invia gli
+     eventi in comune cifrati → il server fonde e risponde con il suo stato già fuso → il client fonde.
+     Alla fine i due telefoni hanno lo stesso stato. Eventi non in comune non escono mai;
+   - si collega per primo il telefono con id minore (l'altro dopo 4 s se nessuno è arrivato);
+   - dopo ogni modifica locale (pausa 1,5 s) nuovo scambio con tutti i vicini: passaparola.
+2. **QR di ripiego** (reti che bloccano il multicast): `moneysplit://lan?d=<id>&h=<ip,…>&p=<porta>`;
+   l'altro telefono lo inquadra e si collega direttamente. Nessun dato dell'evento nel QR.
+3. **Nearby Connections** — *versione 1.1* (Play Services, strategia `P2P_CLUSTER`): Bluetooth/Wi-Fi
    diretto senza alcuna rete. Stesso protocollo sopra un canale diverso.
-3. **Link / file** (a distanza): "Condividi aggiornamento" → link `#s=<payload cifrato>` se piccolo
-   (< ~8 KB), altrimenti file `.msync`, inviato via WhatsApp/altro. Chi lo apre lo importa.
+4. **Link / file** (a distanza): "Condividi aggiornamento" → link `#s=<tag>.<dati cifrati>` se
+   ≤ 8000 caratteri, altrimenti file `.msync` con lo stesso testo, inviato via WhatsApp/altro.
+   La pagina web mostra "Apri in Moneysplit" (`moneysplit://sync?s=…`); il file si apre con
+   Moneysplit (o "Importa file .msync"). Chi non ha l'evento riceve "fatti mandare prima l'invito".
 
-**Quando**: solo con app aperta sul dettaglio evento (ricerca automatica dei vicini) + pulsante
-"Sincronizza". Nessun servizio in background in 1.0.
+**Quando**: con l'app in primo piano (qualunque schermata), per tutti gli eventi in comune;
+si ferma quando l'app va in background. Schermata "Sincronizza" (icona nel dettaglio evento):
+telefoni vicini e ultimo scambio, "Sincronizza ora", QR di ripiego, aggiornamento a distanza.
+Nessun servizio in background in 1.0.
 
 ---
 
@@ -241,14 +261,15 @@ scontrino sincronizzate.
 
 ## 11. Scaletta di sviluppo
 
-1. ~~Specifica~~ (questo documento) — approvata.
+1. ~~Specifica~~ (questo documento) — approvata. Passi 2–5 completati.
 2. Scheletro progetto: moduli `:core` + `:app`, package `com.moneysplit.*`, riuso dei pezzi di
    BilancioFamiglia (§2), icona, CI GitHub Actions, build debug + test verdi.
 3. Dominio + persistenza (modello §3, valute §4) con unit test.
 4. UI di base (§8) — app già usabile da un solo telefono.
 5. Invito QR/link + cifratura per evento (§5, §6.1).
-6. Sync LAN/hotspot + merge N dispositivi con test di convergenza (§6.2, §6.3.1).
-7. Modulo web: pagina comune `web/`, server locale (§7.1), GitHub Pages + link (§7.2, §6.3.3).
+6. Sync LAN/hotspot + merge N dispositivi con test di convergenza, QR di ripiego,
+   aggiornamento a distanza con link `#s=` / file `.msync` (§6.2, §6.3).
+7. Modulo web: server locale (§7.1), spesa/riepilogo via link `#e=`/`#r=` (§7.2).
 8. Backup, README/GUIDA, keystore dedicato, APK `1.0.0`.
 
 ---

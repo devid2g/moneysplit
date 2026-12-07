@@ -1,4 +1,4 @@
-import { parseInvite, invitePayload, androidAppLink, datesLabel } from './invite.js';
+import { parseInvite, invitePayload, androidAppLink, datesLabel, syncPayload, androidSyncLink } from './invite.js';
 
 const $ = (id) => document.getElementById(id);
 const show = (id) => $(id).classList.remove('hidden');
@@ -8,8 +8,24 @@ function initials(name) {
   return (parts.length > 1 ? parts[0][0] + parts[1][0] : parts[0].slice(0, 2)).toUpperCase();
 }
 
+function renderSync(value) {
+  $('home').classList.add('hidden');
+  show('update');
+  if (/Android/i.test(navigator.userAgent)) {
+    $('open-update').href = androidSyncLink(value);
+    show('update-android');
+  } else {
+    show('update-other');
+  }
+}
+
 function render() {
   const hash = location.hash;
+  const sync = syncPayload(hash);
+  if (sync) {
+    renderSync(sync);
+    return;
+  }
   if (!invitePayload(hash)) {
     show('home');
     return;

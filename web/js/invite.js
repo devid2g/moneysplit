@@ -74,3 +74,13 @@ export function datesLabel(inv) {
   const b = it(inv.e);
   return a.slice(-4) === b.slice(-4) ? `${a.slice(0, 5)} – ${b}` : `${a} – ${b}`;
 }
+
+/** Valore `<tag>.<dati>` di un aggiornamento (`#s=`), o null. I dati restano cifrati: li legge solo l'app. */
+export function syncPayload(text) {
+  const m = /[#?&]s=([0-9a-f]{16}\.[A-Za-z0-9_-]{20,})/.exec(text || '');
+  return m ? m[1] : null;
+}
+
+export function androidSyncLink(value) {
+  return `intent://sync?s=${value}#Intent;scheme=moneysplit;package=${APP_PACKAGE};end`;
+}

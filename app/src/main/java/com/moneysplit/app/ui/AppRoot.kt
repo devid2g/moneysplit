@@ -19,11 +19,12 @@ import com.moneysplit.app.ui.screens.EventDetailScreen
 import com.moneysplit.app.ui.screens.EventFormScreen
 import com.moneysplit.app.ui.screens.EventsScreen
 import com.moneysplit.app.ui.screens.InviteScreen
+import com.moneysplit.app.ui.screens.SyncScreen
 import com.moneysplit.app.ui.screens.WhoScreen
 import com.moneysplit.app.ui.screens.SettingsScreen
 
 /**
- * Navigazione a stati: "events", "new", "edit:<id>", "event:<id>", "invite:<id>", "who:<id>", "settings".
+ * Navigazione a stati: "events", "new", "edit:<id>", "event:<id>", "invite:<id>", "sync:<id>", "who:<id>", "settings".
  * Salvata con rememberSaveable (sopravvive a rotazione e cambio configurazione).
  */
 @Composable
@@ -87,12 +88,16 @@ fun AppRoot(vm: AppViewModel) {
                     onBack = ::back,
                     onEdit = { go("edit:$id") },
                     onInvite = { go("invite:$id") },
+                    onSync = { go("sync:$id") },
                     onRemoved = { backStack = emptyList(); route = "events" }
                 )
             }
         }
         route.startsWith("invite:") -> InviteScreen(
             vault = v, eventId = route.removePrefix("invite:"), vm = vm, snackbar = snackbar, onBack = ::back
+        )
+        route.startsWith("sync:") -> SyncScreen(
+            vault = v, eventId = route.removePrefix("sync:"), vm = vm, snackbar = snackbar, onBack = ::back
         )
         route.startsWith("who:") -> {
             val id = route.removePrefix("who:")

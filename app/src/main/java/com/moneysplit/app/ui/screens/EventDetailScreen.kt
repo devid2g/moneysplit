@@ -27,7 +27,10 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -51,6 +54,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -97,6 +101,7 @@ fun EventDetailScreen(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onInvite: () -> Unit,
+    onSync: () -> Unit,
     onRemoved: () -> Unit
 ) {
     val event = vault.event(eventId) ?: return
@@ -105,6 +110,7 @@ fun EventDetailScreen(
     val summary = Balances.summary(people, expenses)
     val me = vault.myParticipant[eventId]
     val context = LocalContext.current
+    val nearby by vm.nearby.collectAsState()
 
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
@@ -129,6 +135,11 @@ fun EventDetailScreen(
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Indietro") }
                 },
                 actions = {
+                    IconButton(onClick = onSync) {
+                        BadgedBox(badge = { if (nearby.isNotEmpty()) Badge(containerColor = BrandColors.Primary) { Text("${nearby.size}") } }) {
+                            Icon(Icons.Outlined.Sync, contentDescription = "Sincronizza")
+                        }
+                    }
                     IconButton(onClick = onInvite) { Icon(Icons.Outlined.QrCode2, contentDescription = "Invita") }
                     IconButton(onClick = { share() }) { Icon(Icons.Outlined.Share, contentDescription = "Condividi riepilogo") }
                     Box {

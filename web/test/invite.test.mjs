@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseInvite, invitePayload, androidAppLink, datesLabel } from '../js/invite.js';
+import { parseInvite, invitePayload, androidAppLink, datesLabel, syncPayload, androidSyncLink } from '../js/invite.js';
 
 const vec = JSON.parse(readFileSync(new URL('./vectors.json', import.meta.url), 'utf8'));
 
@@ -40,4 +40,13 @@ test('link per aprire l\'app e date', () => {
   assert.equal(datesLabel(vec.invite), '05/12 – 07/12/2026');
   assert.equal(datesLabel({ s: '2026-12-31', e: '2027-01-02' }), '31/12/2026 – 02/01/2027');
   assert.equal(datesLabel({ s: '2026-12-05', e: null }), '05/12/2026');
+});
+
+test('aggiornamento #s=: riconosciuto, non scambiato per invito', () => {
+  const value = '0123456789abcdef.' + 'A'.repeat(40);
+  assert.equal(syncPayload('https://devid2g.github.io/moneysplit/#s=' + value), value);
+  assert.equal(syncPayload('#j=' + vec.payload), null);
+  assert.equal(syncPayload('#s=XYZ.abc'), null);
+  assert.equal(invitePayload('#s=' + value), null);
+  assert.ok(androidSyncLink(value).startsWith('intent://sync?s=' + value + '#Intent;scheme=moneysplit;'));
 });

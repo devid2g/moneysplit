@@ -3,8 +3,18 @@ package com.moneysplit.app.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import android.net.Uri
+import com.moneysplit.app.data.LanSync
+import com.moneysplit.app.data.NearbyPhone
 import com.moneysplit.app.data.RatesClient
+import com.moneysplit.app.data.SyncNotice
 import com.moneysplit.app.data.VaultRepository
+import com.moneysplit.core.LanLink
+import com.moneysplit.core.OpenResult
+import com.moneysplit.core.SyncCodec
+import com.moneysplit.core.SyncMerge
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.moneysplit.core.DomainException
 import com.moneysplit.core.EventOps
 import com.moneysplit.core.EventVault
@@ -38,11 +48,32 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val _messages = Channel<String>(Channel.BUFFERED)
     val messages = _messages.receiveAsFlow()
 
+    /** Sincronizzazione in rete locale (attiva con l'app in primo piano, vedi MainActivity). */
+    val lan = LanSync.get(application)
+    val nearby: StateFlow<Map<String, NearbyPhone>> = lan.phones
+    val syncing: StateFlow<Boolean> = lan.syncing
+
     init {
         viewModelScope.launch {
             val outcome = repo.load()
             outcome.notice?.let { _messages.send(it) }
             refreshRates(force = false)
+        }
+        viewModelScope.launch {
+            lan.notices.collect { notice ->
+                when (notice) {
+                    is SyncNotice.Failed -> _messages.send(notice.message)
+                    is SyncNotice.Updated -> {
+                        val v = vault.value
+                        val who = notice.report.peer.deviceName.ifBlank { "un altro telefono" }
+                        val lines = notice.report.changes.map { (eventId, stats) ->
+                            val name = v?.event(eventId)?.name ?: "evento"
+                            "«$name»: ${stats.describe()}"
+                        }
+                        _messages.send("Aggiornato da $who — " + lines.joinToString("; "))
+                    }
+                }
+            }
         }
     }
 
@@ -133,9 +164,23 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
      * Entra nell'evento se serve, poi apre "Chi sei?" oppure direttamente l'evento.
      */
     fun handleLink(text: String) {
+        if (SyncCodec.looksLikeSync(text)) {
+            importUpdate(text)
+            return
+        }
+        LanLink.parse(text)?.let { target ->
+            val myId = vault.value?.deviceId
+            if (target.deviceId == myId) {
+                say("Questo è il QR di questo telefono: inquadralo dall'altro.")
+            } else {
+                say("Collegamento in corso…")
+                lan.syncWithAddresses(target.deviceId, target.addresses, target.port)
+            }
+            return
+        }
         val invite = InviteLink.parse(text)
         if (invite == null) {
-            say("Questo QR o link non è un invito di Moneysplit valido.")
+            say("Questo QR o link non è di Moneysplit.")
             return
         }
         mutate<Pair<Boolean, Boolean>>(onSuccess = { (added, hasMe) ->
@@ -146,6 +191,59 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             next to (added to next.myParticipant.containsKey(invite.id))
         }
     }
+
+    // ---------- Aggiornamenti a distanza (link #s= e file .msync) ----------
+
+    /** Fonde un aggiornamento ricevuto via link o file e apre l'evento. */
+    fun importUpdate(text: String) {
+        val sealed = SyncCodec.parseText(text)
+        if (sealed == null) {
+            say("Aggiornamento non riconosciuto o incompleto.")
+            return
+        }
+        viewModelScope.launch {
+            try {
+                val result = repo.update { v ->
+                    when (val r = SyncCodec.open(v, sealed)) {
+                        is OpenResult.Ok -> {
+                            val (next, stats) = SyncMerge.mergeInto(v, r.payload)
+                            next to (r.payload.eventId to stats.describe())
+                        }
+                        OpenResult.UnknownEvent -> throw DomainException(
+                            "È l'aggiornamento di un evento che non hai su questo telefono: fatti mandare prima l'invito."
+                        )
+                        is OpenResult.Invalid -> throw DomainException(r.message)
+                    }
+                }
+                val (eventId, what) = result
+                _messages.send(if (what.isEmpty()) "Già tutto aggiornato." else "Aggiornamento importato: $what.")
+                _navigation.send("event:$eventId")
+            } catch (e: DomainException) {
+                _messages.send(e.message ?: "Aggiornamento non valido.")
+            }
+        }
+    }
+
+    /** File .msync aperto o condiviso verso Moneysplit. */
+    fun importFile(uri: Uri) {
+        viewModelScope.launch {
+            val text = withContext(Dispatchers.IO) {
+                runCatching {
+                    getApplication<Application>().contentResolver.openInputStream(uri)?.use { input ->
+                        val bytes = input.readNBytesCompat(MAX_IMPORT_BYTES + 1)
+                        if (bytes.size > MAX_IMPORT_BYTES) null else bytes.toString(Charsets.UTF_8)
+                    }
+                }.getOrNull()
+            }
+            when {
+                text == null -> say("File non leggibile o troppo grande.")
+                SyncCodec.parseText(text) == null -> say("Questo file non è un aggiornamento di Moneysplit.")
+                else -> importUpdate(text)
+            }
+        }
+    }
+
+    fun syncNow() = lan.syncAll(manual = true)
 
     fun addMe(eventId: String, name: String, onDone: () -> Unit) =
         mutate<String>(onSuccess = { onDone() }) { v, now -> ops.addMe(v, eventId, name, now) }
@@ -178,4 +276,20 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         mutate<String>(onSuccess = { say("Rimborso registrato.") }) { v, now ->
             ops.recordSettlement(v, eventId, fromId, toId, amountCents, date, now)
         }
+
+    companion object {
+        private const val MAX_IMPORT_BYTES = 20 * 1024 * 1024
+    }
+}
+
+/** Legge al massimo [limit] byte (InputStream.readNBytes è solo da API 33). */
+private fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buf = ByteArray(8192)
+    while (out.size() < limit) {
+        val n = read(buf, 0, minOf(buf.size, limit - out.size()))
+        if (n < 0) break
+        out.write(buf, 0, n)
+    }
+    return out.toByteArray()
 }

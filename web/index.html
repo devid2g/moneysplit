@@ -39,12 +39,26 @@
     </div>
   </section>
 
+  <!-- Aggiornamento di un evento (#s=): cifrato, lo apre solo l'app -->
+  <section id="update" class="hidden">
+    <div class="card">
+      <h2>Aggiornamento spese</h2>
+      <p class="muted">Contiene le ultime spese di un evento di Moneysplit, cifrate: solo chi partecipa all'evento può leggerle.</p>
+    </div>
+    <div id="update-android" class="hidden">
+      <a class="btn" id="open-update" href="#">Apri in Moneysplit</a>
+    </div>
+    <div id="update-other" class="hidden">
+      <p class="note">Apri questo link su un telefono Android con Moneysplit.</p>
+    </div>
+  </section>
+
   <!-- Link rovinato -->
   <section id="broken" class="hidden">
     <p class="note">Il link d'invito non è valido o è incompleto. Chiedi di rimandartelo.</p>
   </section>
 
-  <footer>Il contenuto dell'invito resta nel tuo browser: questa pagina non lo invia a nessuno.</footer>
+  <footer>Il contenuto del link resta nel tuo browser: questa pagina non lo invia a nessuno.</footer>
 </main>
 <script type="module" src="js/main.js"></script>
 </body>
