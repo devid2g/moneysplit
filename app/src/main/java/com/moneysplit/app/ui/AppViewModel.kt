@@ -4,12 +4,17 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import android.net.Uri
+import com.moneysplit.app.data.GuestSession
 import com.moneysplit.app.data.LanSync
 import com.moneysplit.app.data.NearbyPhone
 import com.moneysplit.app.data.RatesClient
 import com.moneysplit.app.data.SyncNotice
 import com.moneysplit.app.data.VaultRepository
+import com.moneysplit.core.ExpenseSource
 import com.moneysplit.core.LanLink
+import com.moneysplit.core.WebExpenseLink
+import com.moneysplit.core.WebImport
+import com.moneysplit.core.WebImporter
 import com.moneysplit.core.OpenResult
 import com.moneysplit.core.SyncCodec
 import com.moneysplit.core.SyncMerge
@@ -164,6 +169,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
      * Entra nell'evento se serve, poi apre "Chi sei?" oppure direttamente l'evento.
      */
     fun handleLink(text: String) {
+        if (WebExpenseLink.looksLike(text)) {
+            importWebExpense(text)
+            return
+        }
         if (SyncCodec.looksLikeSync(text)) {
             importUpdate(text)
             return
@@ -224,6 +233,30 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Spesa inserita da un ospite sulla pagina web (link #e=). */
+    fun importWebExpense(text: String) {
+        viewModelScope.launch {
+            try {
+                val (eventId, r) = repo.update { v ->
+                    val (eventId, expense) = WebExpenseLink.open(v, text)
+                    val (next, r) = WebImporter.import(v, eventId, expense, ExpenseSource.WEB_LINK, now())
+                    next to (eventId to r)
+                }
+                val name = vault.value?.event(eventId)?.name ?: "evento"
+                _messages.send(
+                    when {
+                        !r.added -> "Spesa già presente in «$name»."
+                        r.newParticipant != null -> "Spesa di ${r.payerName} aggiunta a «$name» (nuovo partecipante: ${r.newParticipant})."
+                        else -> "Spesa di ${r.payerName} aggiunta a «$name»."
+                    }
+                )
+                _navigation.send("event:$eventId")
+            } catch (e: DomainException) {
+                _messages.send(e.message ?: "Link della spesa non valido.")
+            }
+        }
+    }
+
     /** File .msync aperto o condiviso verso Moneysplit. */
     fun importFile(uri: Uri) {
         viewModelScope.launch {
@@ -244,6 +277,46 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun syncNow() = lan.syncAll(manual = true)
+
+    // ---------- Ospite senza app: modulo locale ----------
+
+    private val _guest = MutableStateFlow<GuestSession?>(null)
+    val guest: StateFlow<GuestSession?> = _guest.asStateFlow()
+    private val _guestReceived = MutableStateFlow<List<WebImport>>(emptyList())
+    val guestReceived: StateFlow<List<WebImport>> = _guestReceived.asStateFlow()
+    private var guestTimeout: kotlinx.coroutines.Job? = null
+
+    fun startGuest(eventId: String) {
+        if (_guest.value?.eventId == eventId) return
+        stopGuest()
+        val session = try {
+            GuestSession(getApplication(), repo, eventId) { r ->
+                _guestReceived.value = _guestReceived.value + r
+                say("Spesa di ${r.payerName} ricevuta.")
+            }
+        } catch (e: Exception) {
+            say("Impossibile avviare il modulo per l'ospite: ${e.message}")
+            return
+        }
+        _guestReceived.value = emptyList()
+        _guest.value = session
+        guestTimeout = viewModelScope.launch {
+            kotlinx.coroutines.delay(GuestSession.MAX_MILLIS)
+            stopGuest()
+            _messages.send("Modulo per l'ospite chiuso dopo 30 minuti.")
+        }
+    }
+
+    fun stopGuest() {
+        guestTimeout?.cancel()
+        _guest.value?.stop()
+        _guest.value = null
+    }
+
+    override fun onCleared() {
+        stopGuest()
+        super.onCleared()
+    }
 
     fun addMe(eventId: String, name: String, onDone: () -> Unit) =
         mutate<String>(onSuccess = { onDone() }) { v, now -> ops.addMe(v, eventId, name, now) }

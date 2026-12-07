@@ -29,7 +29,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Pulsanti "Apri in Moneysplit" della pagina web (join, sync) e QR "Sincronizza con QR" (lan) -->
+            <!-- Pulsanti "Apri in Moneysplit" della pagina web (join, sync, expense) e QR "Sincronizza con QR" (lan) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -37,6 +37,7 @@
                 <data android:scheme="moneysplit" android:host="join" />
                 <data android:host="sync" />
                 <data android:host="lan" />
+                <data android:host="expense" />
             </intent-filter>
             <!-- File .msync (aggiornamento) aperto da WhatsApp, Gmail, File… -->
             <intent-filter>

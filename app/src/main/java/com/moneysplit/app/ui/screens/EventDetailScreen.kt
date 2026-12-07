@@ -102,6 +102,7 @@ fun EventDetailScreen(
     onEdit: () -> Unit,
     onInvite: () -> Unit,
     onSync: () -> Unit,
+    onGuest: () -> Unit,
     onRemoved: () -> Unit
 ) {
     val event = vault.event(eventId) ?: return
@@ -146,6 +147,7 @@ fun EventDetailScreen(
                         IconButton(onClick = { menuOpen = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = "Altro") }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             if (!event.archived) {
+                                DropdownMenuItem(text = { Text("Fai inserire a un ospite") }, onClick = { menuOpen = false; onGuest() })
                                 DropdownMenuItem(text = { Text("Modifica nome e date") }, onClick = { menuOpen = false; onEdit() })
                             }
                             DropdownMenuItem(

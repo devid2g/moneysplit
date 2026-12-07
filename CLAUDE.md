@@ -19,7 +19,8 @@ Aggiornala quando cambiano funzionalità o decisioni.
   conguaglio, valute, cifratura, merge della sync, codifica link. Nessuna dipendenza Android.
 - `app/` — modulo Android (package `com.moneysplit.app`): Kotlin + Jetpack Compose Material 3,
   dipende da `:core`. `ui/theme`, `ui/components`, `ui/screens`.
-- `web/` — pagina HTML/JS per chi non ha l'app (servita dal telefono e da GitHub Pages).
+- `web/` — pagina HTML/JS per chi non ha l'app (servita dal telefono e da GitHub Pages), moduli ES
+  senza dipendenze; cifratura e saldi identici a `:core`, verificati con `web/test/crypto-vectors.json`.
 - `tools/icon/` — generatore dell'icona (`make_icon.py` + `render_png.js`): l'icona si cambia
   lì, mai modificando a mano le risorse generate.
 - `.github/workflows/android.yml` — CI: test `:core` + test `:app` + `assembleDebug`, APK come artifact.
@@ -39,7 +40,8 @@ $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 .\gradlew.bat :core:test testDebugUnitTest assembleRelease --no-daemon
 ```
 Senza Android SDK (es. sessione cloud): `./gradlew -p tools/core-only :core:test` compila e testa solo `:core`;
-la build Android la verifica la GitHub Action. Esegui i test prima di dichiarare un task concluso.
+la build Android la verifica la GitHub Action. Pagina web: `node --test web/test/*.test.mjs`.
+Esegui i test prima di dichiarare un task concluso.
 La release fallisce se manca `keystore.properties` (niente fallback sulla firma debug).
 
 ## Regole architetturali (non cambiarle senza chiedere)

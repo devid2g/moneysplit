@@ -1,5 +1,5 @@
 // Test della lettura dell'invito con il vettore condiviso con Kotlin (core/InviteCryptoTests).
-// Esecuzione: node --test web/test/invite.test.mjs
+// Esecuzione: node --test web/test/*.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

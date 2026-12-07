@@ -84,3 +84,13 @@ export function syncPayload(text) {
 export function androidSyncLink(value) {
   return `intent://sync?s=${value}#Intent;scheme=moneysplit;package=${APP_PACKAGE};end`;
 }
+
+/** Link di una spesa inserita dal web (`#e=`): la apre solo l'app di un partecipante. */
+export function expensePayload(text) {
+  const m = /[#?&]e=([0-9a-f]{16}\.[A-Za-z0-9_-]{20,})/.exec(text || '');
+  return m ? m[1] : null;
+}
+
+export function androidExpenseLink(value) {
+  return `intent://expense?e=${value}#Intent;scheme=moneysplit;package=${APP_PACKAGE};end`;
+}

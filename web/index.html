@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#F7F6F2">
   <title>Moneysplit</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -15,31 +16,111 @@
     <h1>Moneysplit</h1>
   </header>
 
-  <!-- Nessun invito nel link -->
-  <section id="home">
+  <div id="flash" class="flash hidden" role="status"></div>
+
+  <!-- Nessun link: presentazione ed eventi già aperti in questo browser -->
+  <section id="home" class="hidden">
     <div class="card">
       <p>Dividi le spese di cene, gite e weekend con gli amici. I dati restano sui vostri telefoni: nessun server.</p>
     </div>
+    <div id="home-events" class="hidden">
+      <h3 class="section">I tuoi eventi</h3>
+      <ul id="home-list" class="list"></ul>
+    </div>
   </section>
 
-  <!-- Invito valido -->
-  <section id="invite" class="hidden">
+  <!-- Evento: chi sei, saldi, spese, nuova spesa -->
+  <section id="event" class="hidden">
     <div class="card">
-      <p class="muted">Sei invitato a</p>
       <h2 id="ev-name"></h2>
       <p class="muted" id="ev-dates"></p>
       <ul class="people" id="ev-people"></ul>
     </div>
-    <div id="android" class="hidden">
-      <a class="btn" id="open-app" href="#">Apri in Moneysplit</a>
-      <p class="muted" style="margin-top:10px">Non succede nulla? Installa prima l'app: chiedi l'APK a chi ti ha invitato.</p>
+
+    <div id="android-app" class="hidden">
+      <a class="btn secondary" id="open-app" href="#">Hai Moneysplit? Apri nell'app</a>
     </div>
-    <div id="other" class="hidden">
-      <p class="note">Presto potrai inserire le tue spese direttamente da qui. Per ora chiedi a un partecipante con l'app di registrarle per te.</p>
+
+    <!-- Chi sei? -->
+    <div id="who" class="card hidden">
+      <h3>Chi sei?</h3>
+      <p class="muted">Serve per proporti come chi ha pagato e per mostrarti il tuo saldo.</p>
+      <div id="who-list" class="choices"></div>
+      <details id="who-new">
+        <summary>Non sono in elenco</summary>
+        <form id="who-form" class="row">
+          <input id="who-name" maxlength="60" placeholder="Il tuo nome" autocomplete="given-name" required>
+          <button class="btn small" type="submit">Sono io</button>
+        </form>
+      </details>
+    </div>
+
+    <div id="me-bar" class="mebar hidden">
+      <span>Sei <strong id="me-name"></strong></span>
+      <button type="button" class="link" id="me-change">cambia</button>
+    </div>
+
+    <!-- Nuova spesa -->
+    <div id="add" class="card hidden">
+      <h3>Nuova spesa</h3>
+      <form id="exp-form">
+        <div class="row">
+          <input id="exp-amount" inputmode="decimal" placeholder="Importo" autocomplete="off" required>
+          <select id="exp-currency" aria-label="Valuta"></select>
+        </div>
+        <input id="exp-desc" maxlength="120" placeholder="Descrizione (es. Cena, Benzina)">
+        <label class="field">Data <input id="exp-date" type="date" required></label>
+        <label class="field">Pagato da <select id="exp-payer"></select></label>
+        <fieldset>
+          <legend>Diviso tra</legend>
+          <div id="exp-split" class="checks"></div>
+        </fieldset>
+        <p id="exp-error" class="error hidden"></p>
+        <button class="btn" type="submit" id="exp-submit">Aggiungi spesa</button>
+      </form>
+      <p id="exp-hint" class="muted small"></p>
+    </div>
+
+    <!-- Link della spesa da mandare (modalità a distanza) -->
+    <div id="send" class="card hidden">
+      <h3>Manda la spesa</h3>
+      <p class="muted">Invia questo link a chi ha Moneysplit: toccandolo la spesa entra nell'evento e arriva a tutti.</p>
+      <a class="btn" id="send-wa" href="#" target="_blank" rel="noopener">Invia con WhatsApp</a>
+      <div class="row">
+        <button class="btn secondary" type="button" id="send-share">Condividi…</button>
+        <button class="btn secondary" type="button" id="send-copy">Copia link</button>
+      </div>
+      <button type="button" class="link" id="send-close">Fatto</button>
+    </div>
+
+    <!-- Spese inviate in attesa -->
+    <div id="pending" class="hidden">
+      <h3 class="section">Inviate, in attesa di conferma</h3>
+      <ul id="pending-list" class="list"></ul>
+    </div>
+
+    <!-- Saldi e spese -->
+    <div id="state" class="hidden">
+      <h3 class="section">Saldi</h3>
+      <div class="card tight">
+        <ul id="balances" class="list plain"></ul>
+        <div id="transfers"></div>
+      </div>
+      <h3 class="section">Spese <span class="muted small" id="state-info"></span></h3>
+      <ul id="expenses" class="list"></ul>
+    </div>
+
+    <div id="no-state" class="note hidden">
+      Per vedere spese e saldi chiedi a chi ha l'app di toccare <strong>Sincronizza → Condividi aggiornamento</strong>
+      e di mandarti il link (o il file).
+    </div>
+
+    <div id="file-box" class="hidden">
+      <label class="btn secondary file">Apri file .msync<input type="file" id="file-input" accept=".msync,application/octet-stream,text/plain"></label>
     </div>
   </section>
 
-  <!-- Aggiornamento di un evento (#s=): cifrato, lo apre solo l'app -->
+  <!-- Aggiornamento di un evento che questo browser non conosce -->
   <section id="update" class="hidden">
     <div class="card">
       <h2>Aggiornamento spese</h2>
@@ -47,18 +128,29 @@
     </div>
     <div id="update-android" class="hidden">
       <a class="btn" id="open-update" href="#">Apri in Moneysplit</a>
+      <p class="muted" style="margin-top:10px">Non hai l'app? Apri prima il link d'invito dell'evento, poi di nuovo questo.</p>
     </div>
     <div id="update-other" class="hidden">
-      <p class="note">Apri questo link su un telefono Android con Moneysplit.</p>
+      <p class="note">Apri prima il link d'invito dell'evento in questo browser, poi di nuovo questo link.</p>
     </div>
   </section>
 
-  <!-- Link rovinato -->
-  <section id="broken" class="hidden">
-    <p class="note">Il link d'invito non è valido o è incompleto. Chiedi di rimandartelo.</p>
+  <!-- Spesa inserita da un ospite: la importa chi ha l'app -->
+  <section id="expense-link" class="hidden">
+    <div class="card">
+      <h2>Spesa da aggiungere</h2>
+      <p class="muted">Un partecipante senza app ha inserito una spesa. Aprila con Moneysplit per aggiungerla all'evento.</p>
+    </div>
+    <div id="expense-android" class="hidden"><a class="btn" id="open-expense" href="#">Apri in Moneysplit</a></div>
+    <p id="expense-other" class="note hidden">Questo link va aperto da chi ha Moneysplit su Android.</p>
   </section>
 
-  <footer>Il contenuto del link resta nel tuo browser: questa pagina non lo invia a nessuno.</footer>
+  <!-- Link rovinato o accesso scaduto -->
+  <section id="broken" class="hidden">
+    <p class="note" id="broken-text">Il link non è valido o è incompleto. Chiedi di rimandartelo.</p>
+  </section>
+
+  <footer id="footer">Il contenuto dei link resta nel tuo browser: questa pagina non lo invia a nessuno.</footer>
 </main>
 <script type="module" src="js/main.js"></script>
 </body>

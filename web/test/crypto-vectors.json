@@ -1,0 +1,103 @@
+{
+    "secret": "AAAQEAYEAUDAOCAJBIFQYDIOB4",
+    "event_id": "id-0002",
+    "key_sync": "c57aea30ab0c1e15638a11621f4398ee197d6fc02c8d0064db917b156cbc5f7d",
+    "key_link": "d194e278d5a8b489d2c7ceb6ae2635d2098d762147117b563abe9d5410a71d97",
+    "tag": "2f2a5b30278953e1",
+    "sync_text": "2f2a5b30278953e1.AcoO1SviGOQEAQCyqEnmvE3fyAJvD74lrfn7Lerej_4Is_lezTfgFRtvxWy3Yo-C5qq2v_fdu9a9QtHuV1I23B_DdMPb15XdRcBgaV2Boft-VlMgVtkOqIyErqGjNb2syZ_6WQZpqqXPWijHN5OgstdBfiyE4iZ8PhW9JRZbWDlEiCNzQpiehNTK9cFqqeDfnxAcmlNt5QDH3zZFQdP7OrYtfQb5dx1Zjd_WXgVqdDNtyNG1jr6h1w7UshdbiWVyO-5ENiuVDX7E3_Fdx5HGplO02SILY_0VV7HRVbNSf8VS_W5eQ06AHZ3Yx2SygkLeFL0jlCgvjGoQEiscgj9Ddu70w4VwuEjqsYssOaQ_ooKvASRjD5fwm18H8KVADg6GWlP55LjobMJrIYopKSlXdL_WRJSbzaw_v1bwBR6yeMOarkUtnjAOxLg0fsjjV_WpQDAsYdmuUiUltdHDmbB2G4mNPaqLJ95BRM7gVtj12RmKCb0mGexXIwyCHiUr1RwOnaW4cNgUMDY6xiQ6VAcZxC1kiOkFjE7Ghs8Py_R8igK3692xLfDc1dtvYWsL-OVxFq_sU4t1ktLQJJCrDW8ijUXkBYBQd2c9WR3z-F3RLUSXqgQUZPMs8O229eI0FSE8Vf2j5_DXeL5jL98W4Lb2Cr9G10AsIksWVjwxkgw5qTDklQ",
+    "summary": {
+        "total": 17381,
+        "balances": [
+            {
+                "id": "id-0003",
+                "paid": 10000,
+                "share": 7711
+            },
+            {
+                "id": "id-0004",
+                "paid": 6501,
+                "share": 6710
+            },
+            {
+                "id": "id-0005",
+                "paid": 1880,
+                "share": 3960
+            }
+        ],
+        "transfers": [
+            {
+                "from": "id-0005",
+                "to": "id-0003",
+                "amount": 2080
+            },
+            {
+                "from": "id-0004",
+                "to": "id-0003",
+                "amount": 209
+            }
+        ]
+    },
+    "splits": [
+        {
+            "amount": 100,
+            "seed": "id-0005",
+            "ids": [
+                "a",
+                "b",
+                "c"
+            ],
+            "shares": {
+                "a": 33,
+                "b": 33,
+                "c": 34
+            }
+        },
+        {
+            "amount": 5501,
+            "seed": "seed-ü",
+            "ids": [
+                "x",
+                "y"
+            ],
+            "shares": {
+                "x": 2751,
+                "y": 2750
+            }
+        },
+        {
+            "amount": 1,
+            "seed": "spesa-42",
+            "ids": [
+                "p",
+                "q",
+                "r",
+                "s"
+            ],
+            "shares": {
+                "p": 0,
+                "q": 1,
+                "r": 0,
+                "s": 0
+            }
+        }
+    ],
+    "js_expense": {
+        "v": 1,
+        "id": "web-js-000001",
+        "by": "web-luca-0001",
+        "bn": [
+            "id-0003",
+            "web-luca-0001"
+        ],
+        "a": 1234,
+        "c": "EUR",
+        "d": "Gelato «più» buono",
+        "dt": "2026-12-06",
+        "np": {
+            "id": "web-luca-0001",
+            "n": "Luca",
+            "c": "#0F766E"
+        }
+    },
+    "js_expense_url": "https://devid2g.github.io/moneysplit/#e=2f2a5b30278953e1.AQEMUzg_E1y4VlrpK1IVp8_p5si91XGB8EaeB1hYXWGnsFo0wWTlr6ZKzQ6BBKHxUcBboG3WxLf-8uCyKeaMHIZfUNx5GeRpq7_2-wEm2ttEIJ0C_23Jj44_WTcY0v7K5CTtyq2hvyaSjOUMx-Dp2teBq7Zgn7tmcXqXnXGE777ltCFf8zl35ooAukgAWX7TvcKIG7i9kKAShFzH8hJtOawvfffjmWLEudhAciRw14JJsgIHc99zGz_G8_N__0DP7A4kA-B25MPm29_7Kb8PW7W-Z-vwzoEbW8TeRH8Y1lP6Yqqojw"
+}

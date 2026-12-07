@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Test della pagina
-        run: node --test web/test/invite.test.mjs
+        run: node --test web/test/*.test.mjs
 
       # Si pubblica la pagina senza la cartella dei test
       - name: Prepara il sito

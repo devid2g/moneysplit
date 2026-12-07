@@ -118,3 +118,33 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
 }
+
+// Pagina web (cartella web/, senza i test) inclusa negli asset come assets/web/…:
+// il modulo locale per gli ospiti (docs/SPEC.md §7.1) la serve dal telefono.
+abstract class CopyWebAssets : DefaultTask() {
+    @get:InputDirectory
+    abstract val source: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val out = output.get().asFile
+        out.deleteRecursively()
+        val target = File(out, "web")
+        source.get().asFile.copyRecursively(target)
+        File(target, "test").deleteRecursively()
+    }
+}
+
+val copyWebAssets = tasks.register<CopyWebAssets>("copyWebAssets") {
+    source.set(rootProject.layout.projectDirectory.dir("web"))
+    output.set(layout.buildDirectory.dir("generated/webAssets"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(copyWebAssets, CopyWebAssets::output)
+    }
+}

@@ -30,6 +30,11 @@ e filosofia **local-first**: nessun server dati, tutto resta sui telefoni dei pa
 | 18 | Aggiornamento a distanza | Link `#s=` / file `.msync` nel passo 6, insieme alla sync LAN |
 | 19 | Fusione | Automatica, con avviso di cosa è cambiato; modifiche concorrenti alla stessa spesa: vince l'ultima |
 | 20 | Ripiego | "Sincronizza con QR" (IP e porta) se la ricerca automatica non trova i vicini |
+| 21 | Saldi sul web | Dal link di aggiornamento `#s=` (niente link `#r=` separato) |
+| 22 | Valuta dal web | Conversione fatta dall'app che importa la spesa |
+| 23 | Ospite web | Solo aggiunta di spese (anche "Non sono in elenco") e vista dei saldi |
+| 24 | Modulo locale | In 1.0, accesso valido finché la schermata è aperta (max 30 min) |
+| 25 | Offline | La pagina web funziona offline dopo la prima apertura |
 
 ---
 
@@ -198,28 +203,39 @@ Nessun servizio in background in 1.0.
 ## 7. Partecipanti senza app
 
 ### 7.1 Modulo locale (B1) — vicini
-- Nell'app: "Fai inserire a un ospite" → avvia un server HTTP sul telefono e mostra il QR
-  `http://<ip-locale>:<porta>/?t=<token>`.
-- Funziona sulla stessa Wi-Fi o con l'iPhone collegato all'**hotspot** del telefono con l'app
-  (nessun Wi-Fi esterno necessario, l'hotspot usa la rete mobile solo per internet).
-- Pagina: scegli chi sei → inserisci spesa (importo, valuta, descrizione, diviso tra) → invia;
-  vedi elenco spese e saldi. La spesa entra subito nel telefono con l'app (`source = WEB_LOCAL`).
-- Token casuale valido finché la schermata è aperta (max 30 min); server fermato all'uscita.
-- Nota: la pagina è HTTP in rete locale (niente certificati possibili su IP locale): la protezione
-  è data da token + password della Wi-Fi/hotspot.
+- Nell'app: menu del dettaglio evento → "Fai inserire a un ospite" → avvia `GuestServer` (`:core`)
+  sulla porta 47322 (o una libera) e mostra il QR `http://<ip-locale>:<porta>/?t=<token>`.
+- Funziona sulla stessa Wi-Fi o con l'ospite collegato all'**hotspot** del telefono con l'app.
+- Pagina: la stessa di §7.2 (asset `web/` inclusi nell'APK dal task Gradle `copyWebAssets`), in
+  modalità locale (`http:` + `?t=`): API `GET /api/state` (stato dell'evento + valute con un cambio
+  sul telefono) e `POST /api/expense` (una `WebExpense`). La spesa entra subito (`source = WEB_LOCAL`),
+  poi arriva agli altri telefoni con la sync.
+- Token casuale (128 bit); server fermato uscendo dalla schermata o dopo 30 minuti; schermo acceso.
+- HTTP in rete locale (niente certificati su IP locale): protezione = token + password Wi-Fi/hotspot.
+  WebCrypto non serve in questa modalità.
 - **Via rete mobile diretta non è possibile** (CGNAT degli operatori): per la distanza c'è §7.2.
 
 ### 7.2 Pagina web statica (link via WhatsApp) — a distanza
 - Pagina su GitHub Pages, solo HTML/JS, nessun dato sul server; funziona offline dopo la prima
-  apertura.
-- Aperto l'invito, l'iPhone tiene in `localStorage` chiave evento, partecipanti e ultimo riepilogo.
-- **Inserire una spesa**: compila → la pagina genera `…/#e=<spesa cifrata>` → condividi (WhatsApp)
-  a qualcuno con l'app → lui tocca il link → "Apri in Moneysplit" → importata (deduplicata per id,
-  `source = WEB_LINK`).
-- **Vedere i saldi**: dall'app "Invia riepilogo" → link `#r=<riepilogo cifrato>` (saldi,
-  trasferimenti suggeriti, ultime spese) → la pagina lo mostra e lo memorizza.
-- Stesso codice HTML/JS per §7.1 e §7.2 (cartella `web/`): in 7.1 il telefono lo serve dagli asset,
-  in 7.2 lo serve GitHub Pages; la pagina capisce la modalità da come è stata aperta.
+  apertura (service worker `sw.js`).
+- Aperto l'invito (`#j=`), il browser tiene in `localStorage` invito (con la chiave), "io sono",
+  ultimo stato ricevuto e spese inviate. "Chi sei?" con "Non sono in elenco".
+- **Inserire una spesa** (`WebExpense`, solo aggiunta: modifiche e cancellazioni le fa chi ha l'app):
+  la pagina genera `…/#e=<tag>.<spesa cifrata con chiave LINK>` → "Invia con WhatsApp" a chi ha
+  l'app → lui tocca il link → "Apri in Moneysplit" (`moneysplit://expense?e=…`) → importata
+  (`WebImporter`: idempotente sull'id generato dal browser, `source = WEB_LINK`).
+  - Valuta diversa dalla base: convertita **dall'app che importa** con i suoi cambi
+    (il browser non può scaricare i cambi BCE).
+  - Ospite nuovo: la spesa porta con sé il partecipante (`np`); se il nome esiste già si usa quello.
+  - Le spese inviate restano "in attesa" sulla pagina finché non compaiono in un aggiornamento.
+- **Vedere spese e saldi**: chi ha l'app manda "Condividi aggiornamento" (`#s=`, §6.3.4); la pagina,
+  che ha la chiave dall'invito, lo decifra (WebCrypto + gzip) e calcola i saldi con lo stesso
+  algoritmo dell'app (`web/js/balances.js`). Evento grande → file `.msync` → "Apri file .msync".
+  Il link `#r=` previsto in origine non serve più.
+- Stessa cifratura e stessi saldi verificati con vettori condivisi Kotlin ↔ JS
+  (`web/test/crypto-vectors.json`, rigenerabile con `MS_WRITE_VECTORS=1`).
+- Limite iPhone: Safari può cancellare i dati di un sito non aperto per 7 giorni: basta riaprire
+  l'invito (e l'ultimo aggiornamento).
 
 ---
 
@@ -234,7 +250,7 @@ Navigazione senza tab in basso (l'app ha un solo flusso):
    - **Spese**: elenco per giorno (utile negli eventi di più giorni), filtro per chi ha pagato.
    - **Saldi**: saldo per persona, trasferimenti suggeriti, "Segna come pagato".
    - **Persone**: partecipanti, aggiungi/rinomina, "io sono…".
-   - Barra azioni: Sincronizza · Invita (QR/link) · Ospite locale · Condividi (riepilogo testo, link, file).
+   - Barra azioni: Sincronizza · Invita (QR/link) · Condividi riepilogo; menu: Fai inserire a un ospite, Modifica, Archivia.
 4. **Spesa (bottom sheet)** — importo, valuta + cambio, descrizione, data, pagato da, diviso tra
    (tutti selezionati di default), foto scontrino con OCR.
 5. **Impostazioni** — nome del telefono, backup/ripristino cifrato, aggiorna cambi, guida, info versione.
@@ -269,7 +285,8 @@ scontrino sincronizzate.
 5. Invito QR/link + cifratura per evento (§5, §6.1).
 6. Sync LAN/hotspot + merge N dispositivi con test di convergenza, QR di ripiego,
    aggiornamento a distanza con link `#s=` / file `.msync` (§6.2, §6.3).
-7. Modulo web: server locale (§7.1), spesa/riepilogo via link `#e=`/`#r=` (§7.2).
+7. Modulo web: pagina per ospiti (§7.2, link `#e=` e saldi da `#s=`), server locale (§7.1),
+   vettori condivisi Kotlin ↔ JS.
 8. Backup, README/GUIDA, keystore dedicato, APK `1.0.0`.
 
 ---
