@@ -10,13 +10,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.moneysplit.app.ui.theme.BrandColors
 
-/** Conferma prima di un'eliminazione (decisione 6 della revisione: dialog, non annulla). */
+/** Conferma prima di un'azione distruttiva (eliminazione, rimozione dal telefono). */
 @Composable
 fun ConfirmDeleteDialog(
     title: String,
     message: String,
     onConfirm: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    confirmLabel: String = "Elimina"
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -26,7 +27,7 @@ fun ConfirmDeleteDialog(
             Button(
                 onClick = onConfirm,
                 colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Expense)
-            ) { Text("Elimina") }
+            ) { Text(confirmLabel) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annulla") } }
     )
