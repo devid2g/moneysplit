@@ -22,12 +22,13 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      # Android SDK già presente sul runner (ANDROID_HOME): si aggiungono solo piattaforma e build tools.
-      - name: Installa piattaforma e build tools
+      # Android SDK già presente sul runner (ANDROID_HOME). Piattaforma e build tools mancanti
+      # li scarica Gradle (AGP) da solo: qui si accettano solo le licenze.
+      - name: Licenze Android SDK
         run: |
           SDKMANAGER="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin | sort -V | tail -1)/sdkmanager"
-          yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" --install "platforms;android-37" "build-tools;37.0.0" > /dev/null
+          (yes || true) | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" --list 2>/dev/null | grep -E "^ *(platforms;android-3[6-9]|build-tools;3[6-9])" | sort -u || true
 
       - uses: gradle/actions/setup-gradle@v4
 
